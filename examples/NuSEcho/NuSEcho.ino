@@ -36,16 +36,19 @@ void setup()
     Serial.println("--Ready--");
 }
 
+String rx_temp;
+bool new_string=false;
+
 void loop()
 {
     NimBLEServer *pServer = NimBLEDevice::getServer();
     if (NuSerial.isConnected())
     {
         int serialMonitorChar = Serial.read();
-        if ((serialMonitorChar == 'E') || (serialMonitorChar == 'e'))
+        if (serialMonitorChar == '^')
         {
             // Open the serial monitor in Arduino IDE
-            // Type "E" or "e" and press ENTER to drop the BLE connection
+            // Type "^" press ENTER to drop the BLE connection
             Serial.println("--Terminating connection from server side--");
             NuSerial.end();
         }
@@ -54,7 +57,10 @@ void loop()
             int processedCount = 0;
             int availableCount = NuSerial.available();
             if (availableCount)
+            {
                 Serial.printf("--Available %d bytes for processing--\n", availableCount);
+            }
+
             while (NuSerial.available())
             {
                 int bleChar = NuSerial.read();
@@ -74,9 +80,22 @@ void loop()
                     delay(30);
 
                     // log ASCII/ANSI codes
-                    Serial.printf("%d.", bleChar);
+                    Serial.printf("0x%02X ", bleChar);
+
+                    if(bleChar == '^')
+                    {
+                        new_string=true;
+                    }
+                    rx_temp += (char)bleChar;
                     processedCount++;
                 }
+            }
+
+            if(new_string)
+            {
+                Serial.printf("rx_temp:%s",rx_temp.c_str());
+                rx_temp="";
+                new_string=false;
             }
 
             if (processedCount != availableCount)
